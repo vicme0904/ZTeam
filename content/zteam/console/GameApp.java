@@ -5,7 +5,8 @@ import zteam.characters.enemies.*;
 import zteam.game.*;
 
 import java.util.Scanner;
-
+import zteam.game.Adventure;
+import zteam.world.WorldMap;
 
 /** The beginning */
 public class GameApp {
@@ -22,19 +23,21 @@ public class GameApp {
         party.addMember(new wizard("Mage"));
         party.addMember(new priest("Priest"));
 
-        Battle battle = new Battle(party);
+        String[] layout = {
+                "############",
+                "#....#.....#",
+                "#.##.#.M...#",
+                "#....#.....#",
+                "#.##...##..#",
+                "#....M.....#",
+                "############"
+        };
 
-        battle.addEnemy(new skeletonBase("Skeleton"));
-        battle.addEnemy(new orcBase("Orc"));
-        battle.addEnemy(new necromancer("Necromancer", battle));
+        WorldMap map = new WorldMap(layout, 1, 1);
+        Adventure adventure = new Adventure(party, map);
 
         try (Scanner scanner = new Scanner(System.in)) {
-            BattleConsole console = new BattleConsole(battle, scanner);
-
-            console.play();
+            new ExplorationConsole(adventure, scanner).play();
         }
     }
-
-
-
 }
