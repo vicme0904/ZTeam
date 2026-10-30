@@ -1,6 +1,7 @@
 package zteam.characters.enemies;
 import zteam.characters.GameCharacter;
 
+/** Represents an orc enemy and provides shared behavior for orc subclasses. */
 public class orcBase extends GameCharacter {
 
     /**

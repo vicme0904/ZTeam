@@ -50,8 +50,7 @@ public class WorldMap {
                 }
             }
 
-            if (!isWalkable(startRow, startColumn)
-                    || tiles[startRow][startColumn] != '.') {
+            if (!isWalkable(startRow, startColumn) || tiles[startRow][startColumn] != '.') {
                 throw new IllegalArgumentException("The party must start on an empty path.");
             }
 
@@ -125,13 +124,9 @@ public class WorldMap {
          * @throws IllegalArgumentException if the change is not one cardinal step
          */
         public boolean move(int rowChange, int columnChange) {
-            boolean verticalMove =
-                    (rowChange == -1 || rowChange == 1)
-                            && columnChange == 0;
+            boolean verticalMove = (rowChange == -1 || rowChange == 1) && columnChange == 0;
 
-            boolean horizontalMove =
-                    rowChange == 0
-                            && (columnChange == -1 || columnChange == 1);
+            boolean horizontalMove = rowChange == 0 && (columnChange == -1 || columnChange == 1);
 
             if (!verticalMove && !horizontalMove) {
                 throw new IllegalArgumentException("Movement must be one tile horizontally or vertically.");

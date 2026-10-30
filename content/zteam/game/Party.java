@@ -4,6 +4,7 @@ import zteam.characters.GameCharacter;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Manages a group of characters and tracks its living members. */
 public class Party {
 
     // Max size party

@@ -1,6 +1,8 @@
 package zteam.characters.enemies;
 import zteam.characters.GameCharacter;
 import zteam.game.Battle;
+
+/** Represents a necromancer enemy who spends mana to summon skeletons. */
 public class necromancer extends GameCharacter{
 
     /** Maximum mana */

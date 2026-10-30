@@ -1,5 +1,6 @@
 package zteam.characters.enemies;
 
+/** Represents a stronger orc with increased combat attributes. */
 public class eliteOrc extends orcBase{
 
     /**

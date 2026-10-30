@@ -1,7 +1,7 @@
 package zteam.characters.enemies;
-
 import zteam.characters.GameCharacter;
 
+/** Represents a skeleton archer with a double-shot special ability. */
 public class skeletonArcher extends skeletonBase  {
     /**
      * Creates a skeleton archer with its initial combat attributes.

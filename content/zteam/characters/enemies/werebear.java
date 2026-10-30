@@ -1,6 +1,7 @@
 package zteam.characters.enemies;
 import zteam.characters.GameCharacter;
 
+/** Represents a werebear enemy with a powerful claw attack. */
 public class werebear extends GameCharacter {
 
     //Constructor

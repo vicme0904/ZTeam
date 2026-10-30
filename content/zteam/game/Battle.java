@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+/** Manages combat actions, turn order, and battle results. */
 public class Battle {
 
     // Player's party
@@ -289,9 +290,7 @@ public class Battle {
         GameCharacter enemy = getCurrentCharacter();
 
         if (party.getMembers().contains(enemy)) {
-            throw new IllegalStateException(
-                    "It is not an enemy's turn."
-            );
+            throw new IllegalStateException("It is not an enemy's turn.");
         }
 
         List<GameCharacter> targets = party.getAliveMembers();
@@ -302,9 +301,7 @@ public class Battle {
         if (enemy instanceof necromancer || enemyAction.nextBoolean()) {
             List<GameCharacter> specialTargets = getSpecialAbilityTargets();
 
-            GameCharacter specialTarget = specialTargets.isEmpty()
-                    ? null
-                    : specialTargets.get(enemyAction.nextInt(specialTargets.size()));
+            GameCharacter specialTarget = specialTargets.isEmpty() ? null : specialTargets.get(enemyAction.nextInt(specialTargets.size()));
 
             try {
                 int amount = useSpecialAbility(specialTarget);

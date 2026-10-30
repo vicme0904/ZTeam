@@ -1,6 +1,7 @@
 package zteam.characters.player;
 import zteam.characters.GameCharacter;
 
+/** Represents a playable warrior with a powerful melee special ability. */
 public class warrior extends GameCharacter {
 
 //Constructor

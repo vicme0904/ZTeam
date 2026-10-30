@@ -1,6 +1,7 @@
 package zteam.characters.player;
 import zteam.characters.GameCharacter;
 
+/** Represents a playable archer with a double-shot special ability. */
 public class archer extends GameCharacter {
 
     //Constructor

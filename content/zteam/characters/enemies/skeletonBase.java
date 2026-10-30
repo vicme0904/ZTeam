@@ -1,6 +1,7 @@
 package zteam.characters.enemies;
 import zteam.characters.GameCharacter;
 
+/** Represents a skeleton enemy and provides shared behavior for skeleton subclasses. */
 public class skeletonBase extends GameCharacter {
 
     /**

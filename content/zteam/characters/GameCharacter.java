@@ -1,5 +1,6 @@
 package zteam.characters;
 
+/** Defines the shared attributes and behavior of game characters. */
 public abstract class GameCharacter {
 
 private final String name;
@@ -35,6 +36,7 @@ protected GameCharacter(String name, int maxHealth, int attack, int defense){
 
 // getters here
 /**
+ * Character's name
  * @return the character's name
  */
 public String getName(){
@@ -42,6 +44,7 @@ public String getName(){
 }
 
 /**
+ * Character's maximum health
  * @return the maximum health
  */
 public int getMaxHealth(){
@@ -49,6 +52,7 @@ public int getMaxHealth(){
 }
 
 /**
+ * Character's current health
  * @return the current health
  */
     public int getCurrHealth(){
@@ -56,6 +60,7 @@ public int getMaxHealth(){
 }
 
 /**
+ * Character's defense
  * @return the defense value
  */
 public int getDefense(){
@@ -63,6 +68,7 @@ public int getDefense(){
 }
 
 /**
+ * Character's power
  * @return the attack power
  */
 public int getAttack(){
@@ -83,6 +89,7 @@ public int getCurrMana() {return 0;}
 
 
 /**
+ * If current health is greater than zero, then character is alive
  * @return true if current health is greater than zero;
  * false otherwise
  */
@@ -92,6 +99,8 @@ public boolean isAlive(){
 
 //do some ruling to damage and health
     /**
+     * Applies damage after subtracting defense.
+     * The character's health cannot fall below zero.
      * @param incomingDamage the damage before defense, zero or greater
      * @return the health actually lost
      * @throws IllegalArgumentException if the damage is negative
@@ -111,6 +120,8 @@ public boolean isAlive(){
     }
 
     /**
+     * Restores health without exceeding the character's maximum health.
+     *
      * @param amount the healing amount, zero or greater
      * @return the health actually restored
      * @throws IllegalArgumentException if the amount is negative
@@ -139,6 +150,9 @@ public boolean isAlive(){
 
 // Attack and unique attack
     /**
+     * Performs a normal attack against another living character.
+     * The target's defense is applied when calculating damage.
+     *
      * @param target the character receiving the attack
      * @return the health actually removed from the target
      * @throws IllegalArgumentException if the target is null or this character
@@ -157,6 +171,9 @@ public boolean isAlive(){
     }
 
     /**
+     * Uses this character's special ability.
+     * The effect and target requirements depend on the subclass.
+     *
      * @param target the character affected by the ability
      * @return the actual damage dealt or health restored or number of summons
      * @throws IllegalArgumentException if the target is invalid

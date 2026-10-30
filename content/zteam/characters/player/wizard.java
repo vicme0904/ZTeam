@@ -1,6 +1,7 @@
 package zteam.characters.player;
 import zteam.characters.GameCharacter;
 
+/** Represents a playable wizard who spends mana to cast fireballs. */
 public class wizard extends GameCharacter {
 
     // Max mana

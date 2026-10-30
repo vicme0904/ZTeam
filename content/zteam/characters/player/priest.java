@@ -1,6 +1,7 @@
 package zteam.characters.player;
 import zteam.characters.GameCharacter;
 
+/** Represents a playable priest who spends mana to heal living characters. */
 public class priest extends GameCharacter {
 
     // Max mana

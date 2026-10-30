@@ -1,6 +1,7 @@
 package zteam.characters.player;
 import zteam.characters.GameCharacter;
 
+/** Represents a playable lancer with a special lance attack. */
 public class lancer extends GameCharacter {
 
     //Constructor
