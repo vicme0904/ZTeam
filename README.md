@@ -14,7 +14,6 @@ Completed Phase 2 features include graphical exploration and combat screens, dun
 The project's development phases are separate from the game's levels: Level 1 is the prison, and Level 2 is the Necromancer's chamber.
 
 ## Requirements
-
 - JDK 26 or later.
 - Java-compatible IDE.
 - No external libraries are required.
@@ -39,7 +38,6 @@ Defense is a fixed damage-reduction attribute; its gold bar does not represent a
 Defeated characters remain visible with a dimmed sprite and a KO indicator.
 
 ### Enemies
-
 The project includes the following enemy types:
 - Werebear
 - Skeleton
@@ -60,7 +58,6 @@ The three-enemy limit applies to ordinary encounters; boss summons can exceed it
 The player must defeat the boss and all remaining summoned enemies to win.
 
 ### Turn-based combat
-
 - Each living character receives a turn.
 - Party members act before enemies in each round.
 - The player can attack, use a special ability, or pass.
@@ -71,7 +68,6 @@ The player must defeat the boss and all remaining summoned enemies to win.
 - Successful abilities consume mana when applicable.
 
 ### Map exploration
-
 - Each living character receives a turn.
 - Party members act before enemies in each round.
 - The player can attack, use a special ability, or pass.
@@ -95,7 +91,6 @@ The player must defeat the boss and all remaining summoned enemies to win.
 - A new game creates a fresh party and resets the maps, encounters, health, and mana.
 
 ### Input validation
-
 The application checks invalid commands, menu selections, targets, and character attributes.
 
 It also handles unavailable actions, such as using a spell without enough mana or attempting to heal a defeated character.
@@ -141,19 +136,20 @@ Run `zteam.console.GuiApp`.
 
 ## Package organization
 
-| Package                    | Responsibility                                 |
-|----------------------------|------------------------------------------------|
-| `zteam.characters`         | Shared character attributes and behavior       |
-| `zteam.characters.player`  | Playable character classes                     |
-| `zteam.characters.enemies` | Enemy classes and their abilities              |
-| `zteam.game`               | Party, battle, and adventure rules             |
-| `zteam.world`              | Map data, movement, and encounter tiles        |
-| `zteam.console`            | Console input, output, and application startup |
-
-Gameplay rules are separated from console interaction so they can be reused with a graphical interface.
+| Package                    | Responsibility                                                                                                              |
+|----------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `zteam.characters`         | Shared `GameCharacter` attributes, character validation, damage, and healing behavior                                       |
+| `zteam.characters.player`  | Playable Warrior, Archer, Lancer, Mage, and Priest classes and their special abilities                                      |
+| `zteam.characters.enemies` | Enemy classes, specialized abilities, and Necromancer summoning                                                             |
+| `zteam.game`               | `Party`, `Battle`, `Adventure`, and `AdventureFactory`: combat rules, encounter groups, and dungeon progression             |
+| `zteam.world`              | `WorldMap`: terrain, player position, movement validation, and roaming encounter identifiers                                |
+| `zteam.console`            | Project Phase 1 console startup, input, and output                                                                          |
+| `zteam.gui`                | Project Phase 2 graphical application startup through `GuiApp`                                                              |
+| `zteam.gui.assets`         | `ImageLoader` and `SpriteSheets`: classpath image loading and sprite-frame extraction                                       |
+| `zteam.gui.view`           | `GameFrame`, `MapPanel`, `BossMapPanel`, and `BattlePanel`: Swing windows, map and battle rendering, controls, and dialogs  |
+| `zteam.gui.controller`     | `ExplorationController` and `BattleController`: keyboard input, battle actions, timers, and screen transitions              |
 
 ## Known limitations and bugs
-
 - The adventure currently contains two dungeon levels with predefined layouts and starting positions.
 - The default party, character attributes, and turn order are fixed.
 - Ordinary encounter groups are random, but their size is limited to three enemies.
