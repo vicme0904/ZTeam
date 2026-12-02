@@ -30,7 +30,7 @@ public class wizard extends GameCharacter {
      *
      * @return the current mana
      */
-    public int getCurrentMana() {
+    public int getCurrMana() {
         return currMana;
     }
 

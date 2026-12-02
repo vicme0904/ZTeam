@@ -1,6 +1,7 @@
 package zteam.gui.controller;
 
 import zteam.game.Adventure;
+import zteam.game.AdventureFactory;
 import zteam.gui.view.BattlePanel;
 import zteam.gui.view.GameFrame;
 
@@ -9,33 +10,26 @@ import javax.swing.InputMap;
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
 import javax.swing.Timer;
-
 import java.awt.event.ActionEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
-/**
- * Connects exploration input and roaming updates to the adventure model.
- */
+/** Connects exploration, phase transitions, combat, and restarting. */
 public class ExplorationController {
 
     private static final int ENCOUNTER_DELAY_MS = 1000;
 
-    private final Adventure adventure;
+    private Adventure adventure;
     private final GameFrame frame;
     private final Timer encounterTimer;
 
     /**
-     * Connects movement keys and starts automatic encounter movement.
+     * Connects the adventure to its window.
      *
      * @param adventure the adventure to control
-     * @param frame the window displaying the adventure
-     * @throws IllegalArgumentException if either argument is null
+     * @param frame the application window
      */
-    public ExplorationController(
-            Adventure adventure,
-            GameFrame frame
-    ) {
+    public ExplorationController(Adventure adventure, GameFrame frame) {
         if (adventure == null || frame == null) {
             throw new IllegalArgumentException(
                     "The adventure and game window are required."
@@ -46,8 +40,7 @@ public class ExplorationController {
         this.frame = frame;
 
         encounterTimer = new Timer(
-                ENCOUNTER_DELAY_MS,
-                event -> updateEncounters()
+                ENCOUNTER_DELAY_MS, event -> updateEncounters()
         );
 
         bindMovement("moveUp", -1, 0, "W", "UP");
@@ -62,21 +55,21 @@ public class ExplorationController {
             }
         });
 
+        configureMapPreview();
+        updateTitle();
+
         if (adventure.getCurrentBattle() != null) {
             openBattle();
         } else {
-            encounterTimer.start();
+            resumeEncounters();
         }
     }
 
     private void bindMovement(
-            String actionName,
-            int deltaRow,
-            int deltaColumn,
+            String actionName, int deltaRow, int deltaColumn,
             String... keys
     ) {
         JComponent component = frame.getRootPane();
-
         InputMap inputMap = component.getInputMap(
                 JComponent.WHEN_IN_FOCUSED_WINDOW
         );
@@ -100,55 +93,54 @@ public class ExplorationController {
     }
 
     private void move(int deltaRow, int deltaColumn) {
-        if (adventure.isGameOver()
+        if (adventure.isGameOver() || adventure.isCompleted()
                 || adventure.getCurrentBattle() != null) {
             return;
         }
 
         try {
-            boolean moved =
-                    adventure.move(deltaRow, deltaColumn);
+            int previousPhase = adventure.getPhase();
 
-            if (!moved) {
+            if (!adventure.move(deltaRow, deltaColumn)) {
                 return;
             }
 
-            frame.getMapPanel().playWalkAnimation();
-            frame.getMapPanel().repaint();
+            if (previousPhase != adventure.getPhase()) {
+                encounterTimer.stop();
+
+                frame.showMap(
+                        adventure.getMap(),
+                        adventure.getPhase() == Adventure.BOSS_PHASE
+                );
+                configureMapPreview();
+                updateTitle();
+            } else {
+                frame.getMapPanel().playWalkAnimation();
+                frame.getMapPanel().repaint();
+            }
 
             openBattle();
-
-        } catch (
-                IllegalArgumentException
-                | IllegalStateException exception
-        ) {
-            frame.showMessage(exception.getMessage());
+        } catch (IllegalArgumentException | IllegalStateException exception) {
+            showExplorationMessage(exception.getMessage());
         }
     }
 
     private void updateEncounters() {
-        if (adventure.isGameOver()
+        if (adventure.isGameOver() || adventure.isCompleted()
                 || adventure.getCurrentBattle() != null) {
             encounterTimer.stop();
             return;
         }
-
         if (!frame.getMapPanel().isShowing()) {
             return;
         }
 
         try {
             adventure.updateEncounters();
-
             frame.getMapPanel().repaint();
             openBattle();
-
-        } catch (
-                IllegalArgumentException
-                | IllegalStateException exception
-        ) {
-            encounterTimer.stop();
-            frame.showMessage(exception.getMessage());
+        } catch (IllegalArgumentException | IllegalStateException exception) {
+            showExplorationMessage(exception.getMessage());
         }
     }
 
@@ -174,13 +166,61 @@ public class ExplorationController {
     private void finishEncounter() {
         adventure.finishBattle();
 
-        if (adventure.isGameOver()) {
+        if (adventure.isGameOver() || adventure.isCompleted()) {
             encounterTimer.stop();
-            frame.dispose();
 
-        } else {
-            frame.showScreen(frame.getMapPanel());
+            if (frame.showGameResult(adventure.isCompleted())) {
+                startNewGame();
+            } else {
+                frame.dispose();
+            }
+            return;
+        }
+
+        frame.showScreen(frame.getMapPanel());
+        resumeEncounters();
+    }
+
+    private void startNewGame() {
+        encounterTimer.stop();
+        adventure = AdventureFactory.createDefaultAdventure();
+        frame.showMap(adventure.getMap(), false);
+        configureMapPreview();
+        updateTitle();
+        resumeEncounters();
+    }
+
+    private void resumeEncounters() {
+        if (frame.isDisplayable()
+                && adventure.getPhase() == Adventure.PRISON_PHASE
+                && !adventure.isGameOver()
+                && !adventure.isCompleted()
+                && adventure.getCurrentBattle() == null) {
             encounterTimer.restart();
         }
     }
+
+    private void showExplorationMessage(String message) {
+        encounterTimer.stop();
+        frame.showMessage(message);
+        resumeEncounters();
+    }
+
+    private void configureMapPreview() {
+        if (adventure.getPhase() == Adventure.PRISON_PHASE) {
+            frame.getMapPanel().setEncounterPreviewProvider(
+                    adventure::getEncounterRepresentative
+            );
+        } else {
+            frame.getMapPanel().setEncounterPreviewProvider(null);
+        }
+    }
+
+    private void updateTitle() {
+        frame.setTitle(
+                "ZTeam - Phase " + adventure.getPhase()
+                        + ": " + adventure.getPhaseName()
+        );
+    }
 }
+

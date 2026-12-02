@@ -36,18 +36,47 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Displays both teams, individual health, battle messages,
- * and action controls.
+ * Displays both teams, character statistics,
+ * battle messages, and action controls.
  */
 public class BattlePanel extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
-    private static final Color PAPER = new Color(248, 246, 235);
-    private static final Color INK = new Color(28, 28, 30);
+    private static final Color PAPER =
+            new Color(248, 246, 235);
+
+    private static final Color INK =
+            new Color(28, 28, 30);
 
     private static final Font TEXT_FONT =
             new Font(Font.MONOSPACED, Font.PLAIN, 14);
+
+    private static final int BAR_HEIGHT = 16;
+    private static final int BAR_GAP = 3;
+
+    private static final int STATUS_HEIGHT =
+            3 * BAR_HEIGHT + 2 * BAR_GAP;
+
+    private static final int DEFENSE_DISPLAY_SCALE = 20;
+
+    private static final Color HEALTH_COLOR =
+            new Color(103, 169, 109);
+
+    private static final Color HEALTH_MEDIUM =
+            new Color(222, 177, 86);
+
+    private static final Color HEALTH_LOW =
+            new Color(207, 112, 106);
+
+    private static final Color MANA_COLOR =
+            new Color(105, 160, 210);
+
+    private static final Color DEFENSE_COLOR =
+            new Color(198, 174, 112);
+
+    private static final Color BAR_BACKGROUND =
+            new Color(220, 217, 204);
 
     private static final Map<String, String> SPRITE_PATHS =
             Map.ofEntries(
@@ -103,7 +132,8 @@ public class BattlePanel extends JPanel {
     private final JPanel partyCards = new JPanel();
     private final JPanel enemyCards = new JPanel();
 
-    private final JTextArea battleLog = new JTextArea(4, 35);
+    private final JTextArea battleLog =
+            new JTextArea(4, 35);
 
     private final JComboBox<String> actionSelector =
             new JComboBox<>(
@@ -113,11 +143,19 @@ public class BattlePanel extends JPanel {
     private final JComboBox<GameCharacter> targetSelector =
             new JComboBox<>();
 
-    private final JButton confirmButton = new JButton("Confirm");
-    private final JButton passButton = new JButton("Pass turn");
-    private final JButton continueButton = new JButton("Continue");
+    private final JButton confirmButton =
+            new JButton("Confirm");
+
+    private final JButton passButton =
+            new JButton("Pass turn");
+
+    private final JButton continueButton =
+            new JButton("Continue");
 
     private final Map<String, SpriteSheets> spriteCache =
+            new HashMap<>();
+
+    private final Map<String, Integer> spriteTopCache =
             new HashMap<>();
 
     private final Timer animationTimer;
@@ -126,13 +164,14 @@ public class BattlePanel extends JPanel {
     private long animationTick;
 
     /**
-     * Creates the battle screen without changing the combat model.
+     * Creates the battle interface.
      */
     public BattlePanel() {
         super(new BorderLayout(12, 12));
 
         setPreferredSize(new Dimension(1060, 700));
         setBackground(PAPER);
+
         setBorder(
                 BorderFactory.createEmptyBorder(12, 12, 12, 12)
         );
@@ -157,13 +196,17 @@ public class BattlePanel extends JPanel {
         battleLog.setBackground(PAPER);
         battleLog.setForeground(INK);
 
-        JScrollPane logScroll = new JScrollPane(battleLog);
+        JScrollPane logScroll =
+                new JScrollPane(battleLog);
+
         logScroll.setBorder(
                 BorderFactory.createEmptyBorder()
         );
         logScroll.getViewport().setBackground(PAPER);
 
-        JPanel messages = new JPanel(new BorderLayout());
+        JPanel messages =
+                new JPanel(new BorderLayout());
+
         messages.setBackground(PAPER);
         messages.setBorder(retroBorder());
         messages.add(logScroll, BorderLayout.CENTER);
@@ -238,6 +281,7 @@ public class BattlePanel extends JPanel {
         commands.setBackground(PAPER);
         commands.setBorder(retroBorder());
         commands.setPreferredSize(new Dimension(350, 155));
+
         commands.add(selectors, BorderLayout.NORTH);
         commands.add(buttons, BorderLayout.CENTER);
 
@@ -269,11 +313,11 @@ public class BattlePanel extends JPanel {
     }
 
     /**
-     * Displays every combatant, including defeated and newly summoned ones.
+     * Displays the current combatants.
      *
      * @param party the party members
      * @param enemies the enemy members
-     * @param current the current actor, or null after the battle
+     * @param current the current actor, or null after combat
      */
     public void setCombatants(
             List<GameCharacter> party,
@@ -295,14 +339,14 @@ public class BattlePanel extends JPanel {
     /**
      * Updates the turn heading.
      *
-     * @param text the heading to display
+     * @param text the heading
      */
     public void setTurnText(String text) {
         turnLabel.setText(text);
     }
 
     /**
-     * Preserves detailed status descriptions for assistive technology.
+     * Updates accessible descriptions of both teams.
      *
      * @param partyText the party status
      * @param enemyText the enemy status
@@ -319,9 +363,9 @@ public class BattlePanel extends JPanel {
     }
 
     /**
-     * Updates the targets supplied by the battle controller.
+     * Updates the legal targets for the selected action.
      *
-     * @param targets the legal targets for the selected action
+     * @param targets the targets supplied by the controller
      */
     public void setTargets(List<GameCharacter> targets) {
         if (targets == null) {
@@ -383,7 +427,7 @@ public class BattlePanel extends JPanel {
     }
 
     /**
-     * Displays the final result and enables the continuation button.
+     * Displays the final result and enables continuation.
      *
      * @param resultText the battle result
      * @param buttonText the continuation label
@@ -424,7 +468,7 @@ public class BattlePanel extends JPanel {
     }
 
     /**
-     * Starts sprite animation when the battle screen joins the window.
+     * Starts sprite animation when the screen joins the window.
      */
     @Override
     public void addNotify() {
@@ -433,7 +477,7 @@ public class BattlePanel extends JPanel {
     }
 
     /**
-     * Stops sprite animation when the battle screen leaves the window.
+     * Stops sprite animation when the screen leaves the window.
      */
     @Override
     public void removeNotify() {
@@ -566,7 +610,81 @@ public class BattlePanel extends JPanel {
     }
 
     /**
-     * Draws one character and its individual status.
+     * Finds the highest visible sprite pixel across all idle frames.
+     */
+    private static int findSpriteTop(SpriteSheets sprites) {
+        int top = sprites.getFrame(0).getHeight();
+
+        for (int frame = 0; frame < sprites.getFrameCount(); frame++) {
+            BufferedImage image = sprites.getFrame(frame);
+
+            frameRows:
+            for (int y = 0; y < top; y++) {
+                for (int x = 0; x < image.getWidth(); x++) {
+                    if ((image.getRGB(x, y) >>> 24) != 0) {
+                        top = y;
+                        break frameRows;
+                    }
+                }
+            }
+        }
+
+        return top;
+    }
+
+    /**
+     * Draws a labeled bar using the current model value.
+     */
+    private static void drawStatBar(
+            Graphics2D g,
+            String label,
+            int value,
+            int maximum,
+            Color color,
+            int x,
+            int y,
+            int width
+    ) {
+        double ratio = maximum <= 0
+                ? 0
+                : Math.max(
+                0,
+                Math.min(1, value / (double) maximum)
+        );
+
+        g.setColor(BAR_BACKGROUND);
+        g.fillRect(x, y, width, BAR_HEIGHT);
+
+        if (maximum > 0) {
+            g.setColor(color);
+
+            g.fillRect(
+                    x,
+                    y,
+                    (int) Math.round(width * ratio),
+                    BAR_HEIGHT
+            );
+        }
+
+        g.setColor(INK);
+        g.drawRect(x, y, width, BAR_HEIGHT);
+
+        g.setFont(
+                TEXT_FONT.deriveFont(Font.BOLD, 11f)
+        );
+
+        FontMetrics metrics = g.getFontMetrics();
+
+        g.drawString(
+                label,
+                x + 5,
+                y + (BAR_HEIGHT - metrics.getHeight()) / 2
+                        + metrics.getAscent()
+        );
+    }
+
+    /**
+     * Draws one character and its HP, MP, and defense.
      */
     private final class CombatantCard extends JPanel {
 
@@ -576,6 +694,7 @@ public class BattlePanel extends JPanel {
         private final SpriteSheets sprites;
         private final boolean enemy;
         private final int footBaseline;
+        private final int visibleHeight;
 
         private CombatantCard(
                 GameCharacter character,
@@ -598,10 +717,28 @@ public class BattlePanel extends JPanel {
 
             footBaseline = key.equals("lancer") ? 57 : 60;
 
+            int top = spriteTopCache.computeIfAbsent(
+                    key,
+                    value -> findSpriteTop(sprites)
+            );
+
+            visibleHeight = Math.max(
+                    1,
+                    footBaseline - top
+            );
+
             setBackground(PAPER);
 
             getAccessibleContext().setAccessibleName(
                     character.getName()
+            );
+
+            getAccessibleContext().setAccessibleDescription(
+                    "HP " + character.getCurrHealth()
+                            + "/" + character.getMaxHealth()
+                            + ", MP " + character.getCurrMana()
+                            + "/" + character.getMaxMana()
+                            + ", defense " + character.getDefense()
             );
         }
 
@@ -609,7 +746,8 @@ public class BattlePanel extends JPanel {
         protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
 
-            Graphics2D g = (Graphics2D) graphics.create();
+            Graphics2D g =
+                    (Graphics2D) graphics.create();
 
             try {
                 g.setRenderingHint(
@@ -625,6 +763,8 @@ public class BattlePanel extends JPanel {
 
                 boolean selected =
                         character == getSelectedTarget();
+
+                boolean alive = character.isAlive();
 
                 g.setColor(
                         current
@@ -657,13 +797,17 @@ public class BattlePanel extends JPanel {
                         (current ? "> " : "")
                                 + character.getName();
 
-                FontMetrics metrics = g.getFontMetrics();
+                FontMetrics metrics =
+                        g.getFontMetrics();
 
-                if (metrics.stringWidth(name) > width - 16) {
+                int nameWidth =
+                        width - 16 - (alive ? 0 : 24);
+
+                if (metrics.stringWidth(name) > nameWidth) {
                     while (
                             name.length() > 1
                                     && metrics.stringWidth(name + "...")
-                                    > width - 16
+                                    > nameWidth
                     ) {
                         name = name.substring(
                                 0,
@@ -676,29 +820,62 @@ public class BattlePanel extends JPanel {
 
                 g.drawString(name, 8, 20);
 
-                int index = character.isAlive()
+                if (!alive) {
+                    g.setColor(HEALTH_LOW);
+
+                    g.setFont(
+                            TEXT_FONT.deriveFont(Font.BOLD, 11f)
+                    );
+
+                    g.drawString(
+                            "KO",
+                            width - 24,
+                            20
+                    );
+                }
+
+                int barTop =
+                        height - STATUS_HEIGHT - 8;
+
+                int spriteFoot =
+                        barTop - 8;
+
+                int availableHeight =
+                        Math.max(1, spriteFoot - 26);
+
+                int scale = Math.max(
+                        1,
+                        Math.min(
+                                3,
+                                availableHeight / visibleHeight
+                        )
+                );
+
+                int index = alive
                         ? (int) (
                         animationTick
                                 % sprites.getFrameCount()
                 )
                         : 0;
 
-                BufferedImage sprite = sprites.getFrame(index);
+                BufferedImage sprite =
+                        sprites.getFrame(index);
 
-                int scale =
-                        height >= 155 && width >= 170 ? 3 : 2;
+                int spriteWidth =
+                        sprite.getWidth() * scale;
 
-                int spriteSize = 100 * scale;
+                int spriteHeight =
+                        sprite.getHeight() * scale;
 
                 int x =
-                        width / 2 - spriteSize / 2;
+                        width / 2 - spriteWidth / 2;
 
                 int y =
-                        height - 46 - footBaseline * scale;
+                        spriteFoot - footBaseline * scale;
 
                 Composite original = g.getComposite();
 
-                if (!character.isAlive()) {
+                if (!alive) {
                     g.setComposite(
                             AlphaComposite.getInstance(
                                     AlphaComposite.SRC_OVER,
@@ -709,77 +886,70 @@ public class BattlePanel extends JPanel {
 
                 g.drawImage(
                         sprite,
-                        enemy ? x + spriteSize : x,
+                        enemy ? x + spriteWidth : x,
                         y,
-                        enemy ? -spriteSize : spriteSize,
-                        spriteSize,
+                        enemy ? -spriteWidth : spriteWidth,
+                        spriteHeight,
                         null
                 );
 
                 g.setComposite(original);
 
-                g.setFont(TEXT_FONT.deriveFont(12f));
-                g.setColor(INK);
+                double healthRatio =
+                        character.getCurrHealth()
+                                / (double) character.getMaxHealth();
 
-                g.drawString(
+                Color healthColor = healthRatio <= 0.25
+                        ? HEALTH_LOW
+                        : healthRatio <= 0.5
+                        ? HEALTH_MEDIUM
+                        : HEALTH_COLOR;
+
+                int barWidth =
+                        Math.max(1, width - 16);
+
+                drawStatBar(
+                        g,
                         "HP " + character.getCurrHealth()
                                 + "/" + character.getMaxHealth(),
+                        character.getCurrHealth(),
+                        character.getMaxHealth(),
+                        healthColor,
                         8,
-                        height - 29
-                );
-
-                int barWidth = Math.max(1, width - 16);
-
-                int filled = (int) (
+                        barTop,
                         barWidth
-                                * (double) character.getCurrHealth()
-                                / character.getMaxHealth()
                 );
 
-                g.setColor(
-                        new Color(211, 208, 196)
-                );
+                int manaTop =
+                        barTop + BAR_HEIGHT + BAR_GAP;
 
-                g.fillRect(
+                String manaText =
+                        character.getMaxMana() > 0
+                                ? "MP " + character.getCurrMana()
+                                + "/" + character.getMaxMana()
+                                : "MP --";
+
+                drawStatBar(
+                        g,
+                        manaText,
+                        character.getCurrMana(),
+                        character.getMaxMana(),
+                        MANA_COLOR,
                         8,
-                        height - 24,
-                        barWidth,
-                        7
+                        manaTop,
+                        barWidth
                 );
 
-                g.setColor(INK);
-
-                g.fillRect(
+                drawStatBar(
+                        g,
+                        "DEF " + character.getDefense(),
+                        character.getDefense(),
+                        DEFENSE_DISPLAY_SCALE,
+                        DEFENSE_COLOR,
                         8,
-                        height - 24,
-                        filled,
-                        7
+                        manaTop + BAR_HEIGHT + BAR_GAP,
+                        barWidth
                 );
-
-                g.drawRect(
-                        8,
-                        height - 24,
-                        barWidth,
-                        7
-                );
-
-                g.setFont(TEXT_FONT.deriveFont(11f));
-
-                if (!character.isAlive()) {
-                    g.drawString(
-                            "Defeated",
-                            8,
-                            height - 4
-                    );
-
-                } else if (character.getMaxMana() > 0) {
-                    g.drawString(
-                            "MP " + character.getCurrMana()
-                                    + "/" + character.getMaxMana(),
-                            8,
-                            height - 4
-                    );
-                }
 
             } finally {
                 g.dispose();

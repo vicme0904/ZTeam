@@ -8,7 +8,7 @@ public class eliteOrc extends orcBase{
      * @param name the character's name
      */
     public eliteOrc(String name) {
-        super(name, 200, 35, 19);
+        super(name, 180, 25, 19);
     }
 
 }

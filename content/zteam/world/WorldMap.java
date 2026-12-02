@@ -4,62 +4,63 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/**
- * Stores terrain, the party's position, and roaming encounter markers.
- */
+/** Stores terrain, party position, and stable identifiers for roaming encounters. */
 public class WorldMap {
 
     private static final int[][] DIRECTIONS = {
-            {-1, 0},
-            {1, 0},
-            {0, -1},
-            {0, 1}
+            {-1, 0}, {1, 0}, {0, -1}, {0, 1}
     };
 
     private final char[][] tiles;
-    private final List<EncounterArea> encounterAreas =
-            new ArrayList<>();
-
+    private final int[][] encounterIds;
+    private final List<EncounterArea> encounterAreas = new ArrayList<>();
     private final Random movementRandom = new Random();
 
     private int playerRow;
     private int playerColumn;
 
     /**
-     * Creates a rectangular map and places the party on an empty path.
+     * Creates a rectangular map and assigns an identifier to each M marker.
      *
      * @param layout rows containing '.', '#', or 'M'
-     * @param startRow the initial row
-     * @param startColumn the initial column
+     * @param startRow the party's initial row
+     * @param startColumn the party's initial column
      * @throws IllegalArgumentException if the map or starting position is invalid
      */
-    public WorldMap(
-            String[] layout,
-            int startRow,
-            int startColumn
-    ) {
+    public WorldMap(String[] layout, int startRow, int startColumn) {
         if (layout == null || layout.length == 0
                 || layout[0] == null || layout[0].isEmpty()) {
-            throw new IllegalArgumentException("The map must have at least one row and column.");
+            throw new IllegalArgumentException(
+                    "The map must have at least one row and column."
+            );
         }
 
         int width = layout[0].length();
         tiles = new char[layout.length][width];
+        encounterIds = new int[layout.length][width];
+        int nextEncounterId = 1;
 
         for (int row = 0; row < layout.length; row++) {
-            if (layout[row] == null
-                    || layout[row].length() != width) {
-                throw new IllegalArgumentException("All map rows must have the same length.");
+            if (layout[row] == null || layout[row].length() != width) {
+                throw new IllegalArgumentException(
+                        "All map rows must have the same length."
+                );
             }
 
             for (int column = 0; column < width; column++) {
                 char tile = layout[row].charAt(column);
 
                 if (tile != '.' && tile != '#' && tile != 'M') {
-                    throw new IllegalArgumentException("Map tiles must be '.', '#', or 'M'.");
+                    throw new IllegalArgumentException(
+                            "Map tiles must be '.', '#', or 'M'."
+                    );
                 }
 
                 tiles[row][column] = tile;
+
+                if (tile == 'M') {
+                    encounterIds[row][column] = nextEncounterId++;
+                }
             }
         }
 
@@ -95,21 +96,29 @@ public class WorldMap {
     }
 
     /**
-     * Gets the symbol at a map position.
+     * Gets a terrain tile or encounter marker.
      *
      * @param row the tile row
      * @param column the tile column
-     * @return the terrain or encounter symbol
+     * @return the symbol stored at the position
      * @throws IllegalArgumentException if the position is outside the map
      */
     public char getTileAt(int row, int column) {
-        if (!isInside(row, column)) {
-            throw new IllegalArgumentException(
-                    "The position is outside the map."
-            );
-        }
-
+        checkPosition(row, column);
         return tiles[row][column];
+    }
+
+    /**
+     * Gets the identifier that follows an encounter as it moves.
+     *
+     * @param row the tile row
+     * @param column the tile column
+     * @return a positive identifier, or zero when no encounter occupies the tile
+     * @throws IllegalArgumentException if the position is outside the map
+     */
+    public int getEncounterIdAt(int row, int column) {
+        checkPosition(row, column);
+        return encounterIds[row][column];
     }
 
     /**
@@ -117,31 +126,30 @@ public class WorldMap {
      *
      * @param row the destination row
      * @param column the destination column
-     * @return true for a path or encounter inside the map
+     * @return whether the position is a path or encounter inside the map
      */
     public boolean isWalkable(int row, int column) {
         return isInside(row, column) && tiles[row][column] != '#';
     }
 
     /**
-     * Moves the party one tile horizontally or vertically.
+     * Moves the party one cardinal step.
      *
      * @param rowChange the requested row change
      * @param columnChange the requested column change
-     * @return true if movement succeeded
+     * @return whether the party moved
      * @throws IllegalArgumentException if the movement is not one cardinal step
      */
     public boolean move(int rowChange, int columnChange) {
         boolean verticalMove =
-                (rowChange == -1 || rowChange == 1)
-                        && columnChange == 0;
-
+                (rowChange == -1 || rowChange == 1) && columnChange == 0;
         boolean horizontalMove =
-                rowChange == 0
-                        && (columnChange == -1 || columnChange == 1);
+                rowChange == 0 && (columnChange == -1 || columnChange == 1);
 
         if (!verticalMove && !horizontalMove) {
-            throw new IllegalArgumentException("Movement must be one tile horizontally or vertically.");
+            throw new IllegalArgumentException(
+                    "Movement must be one tile horizontally or vertically."
+            );
         }
 
         int nextRow = playerRow + rowChange;
@@ -153,52 +161,49 @@ public class WorldMap {
 
         playerRow = nextRow;
         playerColumn = nextColumn;
-
         return true;
     }
 
-    /**
-     * Checks whether the party is touching an encounter.
-     *
-     * @return true if the party's tile contains an encounter
-     */
+    /** @return whether the party is touching an encounter */
     public boolean hasEncounter() {
         return tiles[playerRow][playerColumn] == 'M';
     }
 
     /**
-     * Removes the encounter at the party's position after a victory.
+     * Removes the encounter at the party's position.
      *
-     * @throws IllegalStateException if there is no encounter at this position
+     * @throws IllegalStateException if the current position has no encounter
      */
     public void clearCurrentEncounter() {
         if (!hasEncounter()) {
-            throw new IllegalStateException("There is no encounter at this position.");
+            throw new IllegalStateException(
+                    "There is no encounter at this position."
+            );
         }
 
         tiles[playerRow][playerColumn] = '.';
+        encounterIds[playerRow][playerColumn] = 0;
     }
 
     /**
-     * Registers a room in which one encounter may roam.
-     * Coordinates are inclusive, and areas cannot overlap.
+     * Registers a room containing exactly one roaming encounter.
+     * Bounds are inclusive and areas cannot overlap.
      *
-     * @param firstRow the room's first row
-     * @param firstColumn the room's first column
-     * @param lastRow the room's last row
-     * @param lastColumn the room's last column
-     * @throws IllegalArgumentException if the bounds are invalid,
-     *                                  overlap another area,
-     *                                  or do not contain exactly one encounter
+     * @param firstRow the first row
+     * @param firstColumn the first column
+     * @param lastRow the last row
+     * @param lastColumn the last column
+     * @throws IllegalArgumentException if the bounds, overlap, or marker count is invalid
      */
     public void addEncounterArea(
-            int firstRow,
-            int firstColumn,
-            int lastRow,
-            int lastColumn
+            int firstRow, int firstColumn, int lastRow, int lastColumn
     ) {
-        if (!isInside(firstRow, firstColumn) || !isInside(lastRow, lastColumn) || firstRow > lastRow || firstColumn > lastColumn) {
-            throw new IllegalArgumentException("The encounter area bounds are invalid.");
+        if (!isInside(firstRow, firstColumn)
+                || !isInside(lastRow, lastColumn)
+                || firstRow > lastRow || firstColumn > lastColumn) {
+            throw new IllegalArgumentException(
+                    "The encounter area bounds are invalid."
+            );
         }
 
         EncounterArea area = new EncounterArea(
@@ -207,36 +212,31 @@ public class WorldMap {
 
         for (EncounterArea existing : encounterAreas) {
             if (area.overlaps(existing)) {
-                throw new IllegalArgumentException("Encounter areas cannot overlap.");
+                throw new IllegalArgumentException(
+                        "Encounter areas cannot overlap."
+                );
             }
         }
 
-        int encounterCount = 0;
-
+        int count = 0;
         for (int row = firstRow; row <= lastRow; row++) {
-            for (
-                    int column = firstColumn;
-                    column <= lastColumn;
-                    column++
-            ) {
+            for (int column = firstColumn; column <= lastColumn; column++) {
                 if (tiles[row][column] == 'M') {
-                    encounterCount++;
+                    count++;
                 }
             }
         }
 
-        if (encounterCount != 1) {
-            throw new IllegalArgumentException("An encounter area must initially contain exactly one M.");
+        if (count != 1) {
+            throw new IllegalArgumentException(
+                    "An encounter area must initially contain exactly one M."
+            );
         }
 
         encounterAreas.add(area);
     }
 
-    /**
-     * Moves each remaining encounter at most one cardinal step.
-     * Movement stays inside its room and stops on contact with the party.
-     * Cleared encounters are never recreated.
-     */
+    /** Moves encounters within their rooms and stops on contact with the party. */
     public void moveEncounters() {
         if (hasEncounter()) {
             return;
@@ -259,15 +259,13 @@ public class WorldMap {
         }
 
         List<int[]> destinations = new ArrayList<>();
-
         for (int[] direction : DIRECTIONS) {
             int nextRow = position[0] + direction[0];
             int nextColumn = position[1] + direction[1];
 
-            if (area.contains(nextRow, nextColumn) && tiles[nextRow][nextColumn] == '.') {
-                destinations.add(
-                        new int[]{nextRow, nextColumn}
-                );
+            if (area.contains(nextRow, nextColumn)
+                    && tiles[nextRow][nextColumn] == '.') {
+                destinations.add(new int[]{nextRow, nextColumn});
             }
         }
 
@@ -278,18 +276,18 @@ public class WorldMap {
         int[] destination = destinations.get(
                 movementRandom.nextInt(destinations.size())
         );
+        int identifier = encounterIds[position[0]][position[1]];
 
         tiles[position[0]][position[1]] = '.';
+        encounterIds[position[0]][position[1]] = 0;
+
         tiles[destination[0]][destination[1]] = 'M';
+        encounterIds[destination[0]][destination[1]] = identifier;
     }
 
     private int[] findEncounter(EncounterArea area) {
         for (int row = area.firstRow; row <= area.lastRow; row++) {
-            for (
-                    int column = area.firstColumn;
-                    column <= area.lastColumn;
-                    column++
-            ) {
+            for (int column = area.firstColumn; column <= area.lastColumn; column++) {
                 if (tiles[row][column] == 'M') {
                     return new int[]{row, column};
                 }
@@ -299,12 +297,19 @@ public class WorldMap {
         return null;
     }
 
+    private void checkPosition(int row, int column) {
+        if (!isInside(row, column)) {
+            throw new IllegalArgumentException(
+                    "The position is outside the map."
+            );
+        }
+    }
+
     private boolean isInside(int row, int column) {
         return row >= 0 && row < getHeight()
                 && column >= 0 && column < getWidth();
     }
 
-    /** Defines the inclusive bounds of an encounter's room. */
     private static final class EncounterArea {
 
         private final int firstRow;
@@ -313,10 +318,7 @@ public class WorldMap {
         private final int lastColumn;
 
         private EncounterArea(
-                int firstRow,
-                int firstColumn,
-                int lastRow,
-                int lastColumn
+                int firstRow, int firstColumn, int lastRow, int lastColumn
         ) {
             this.firstRow = firstRow;
             this.firstColumn = firstColumn;
@@ -325,11 +327,15 @@ public class WorldMap {
         }
 
         private boolean contains(int row, int column) {
-            return row >= firstRow && row <= lastRow && column >= firstColumn && column <= lastColumn;
+            return row >= firstRow && row <= lastRow
+                    && column >= firstColumn && column <= lastColumn;
         }
 
         private boolean overlaps(EncounterArea other) {
-            return firstRow <= other.lastRow && lastRow >= other.firstRow && firstColumn <= other.lastColumn && lastColumn >= other.firstColumn;
+            return firstRow <= other.lastRow
+                    && lastRow >= other.firstRow
+                    && firstColumn <= other.lastColumn
+                    && lastColumn >= other.firstColumn;
         }
     }
 }

@@ -67,7 +67,7 @@ public class CharacterDemo {
 
         System.out.println("Fireball damage: " + fireballDamage);
         System.out.println("Mage target health: " + mageTarget.getCurrHealth());
-        System.out.println("Remaining mana: " + mage.getCurrentMana());
+        System.out.println("Remaining mana: " + mage.getCurrMana());
 
 
         priest priest = new priest("praying for us");

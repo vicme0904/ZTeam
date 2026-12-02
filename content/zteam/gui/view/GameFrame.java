@@ -6,65 +6,51 @@ import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
-/**
- * Provides the main application window.
- */
+/** Hosts exploration and combat screens. */
 public class GameFrame extends JFrame {
 
-    /** Serialization version for this Swing window. */
     private static final long serialVersionUID = 1L;
-
-    /** The panel displaying the world map. */
-    private final MapPanel mapPanel;
+    private MapPanel mapPanel;
 
     /**
-     * Creates a window displaying the supplied map.
+     * Creates the application window with its initial map.
      *
-     * @param map the world map to display
-     * @throws IllegalArgumentException if the map is null
-     * @throws IllegalStateException if the map images cannot be loaded
+     * @param map the initial world map
      */
     public GameFrame(WorldMap map) {
         super("ZTeam - Dungeon Adventure");
-
         mapPanel = new MapPanel(map);
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setContentPane(mapPanel);
-
         pack();
         setMinimumSize(getSize());
         setLocationRelativeTo(null);
     }
 
-    /**
-     * Returns the map panel used by this window.
-     *
-     * @return the map panel
-     */
+    /** @return the current exploration panel */
     public MapPanel getMapPanel() {
         return mapPanel;
     }
 
     /**
-     * Displays a message to the player.
+     * Displays an exploration map with the appropriate encounter artwork.
      *
-     * @param message the message to display
+     * @param map the world map to display
+     * @param bossPhase whether to use the boss marker
      */
-    public void showMessage(String message) {
-        JOptionPane.showMessageDialog(
-                this,
-                message,
-                "ZTeam",
-                JOptionPane.INFORMATION_MESSAGE
-        );
+    public void showMap(WorldMap map, boolean bossPhase) {
+        mapPanel = bossPhase
+                ? new BossMapPanel(map)
+                : new MapPanel(map);
+
+        showScreen(mapPanel);
     }
 
     /**
      * Displays a screen and adjusts the window to its preferred size.
      *
      * @param panel the screen to display
-     * @throws IllegalArgumentException if the panel is null
      */
     public void showScreen(JPanel panel) {
         if (panel == null) {
@@ -74,15 +60,52 @@ public class GameFrame extends JFrame {
         }
 
         setContentPane(panel);
-
         setMinimumSize(null);
         pack();
         setMinimumSize(getSize());
-
         setLocationRelativeTo(null);
-
         panel.revalidate();
         panel.repaint();
     }
-}
 
+    /**
+     * Displays an exploration message.
+     *
+     * @param message the message to display
+     */
+    public void showMessage(String message) {
+        JOptionPane.showMessageDialog(
+                this, message, "ZTeam",
+                JOptionPane.INFORMATION_MESSAGE
+        );
+    }
+
+    /**
+     * Displays the final result and asks whether to start a new game.
+     *
+     * @param victory whether the adventure was completed
+     * @return true for a new game, false for exit or a closed dialog
+     */
+    public boolean showGameResult(boolean victory) {
+        String message = victory
+                ? "The Necromancer and his forces were defeated!\n"
+                + "You completed the dungeon."
+                : "The party was defeated.";
+
+        Object[] options = {"New game", "Exit"};
+
+        int choice = JOptionPane.showOptionDialog(
+                this,
+                message,
+                victory ? "ZTeam - Victory!" : "ZTeam - Defeat",
+                JOptionPane.DEFAULT_OPTION,
+                victory ? JOptionPane.INFORMATION_MESSAGE
+                        : JOptionPane.WARNING_MESSAGE,
+                null,
+                options,
+                options[0]
+        );
+
+        return choice == 0;
+    }
+}

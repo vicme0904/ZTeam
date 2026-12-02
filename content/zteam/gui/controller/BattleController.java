@@ -25,7 +25,7 @@ public class BattleController {
     /** The application window used to display messages. */
     private final GameFrame frame;
 
-    /** The callback executed after leaving the finished battle. */
+    /** The callback executed when the player leaves the finished battle. */
     private final Runnable onContinue;
 
     /** Schedules one enemy action at a time. */
@@ -62,11 +62,7 @@ public class BattleController {
         this.frame = frame;
         this.onContinue = onContinue;
 
-        enemyTimer = new Timer(
-                ENEMY_DELAY_MS,
-                event -> performEnemyAction()
-        );
-
+        enemyTimer = new Timer(ENEMY_DELAY_MS, event -> performEnemyAction());
         enemyTimer.setRepeats(false);
 
         if (battle.getRoundNumber() == 0) {
@@ -81,12 +77,11 @@ public class BattleController {
         );
 
         view.appendLog("Battle started.");
-
         refreshBattle();
     }
 
     /**
-     * Updates status, available actions, targets, and enemy turns.
+     * Updates status, action availability, targets, and automatic enemy turns.
      */
     private void refreshBattle() {
         enemyTimer.stop();
@@ -98,10 +93,9 @@ public class BattleController {
         view.setCombatants(
                 battle.getParty().getMembers(),
                 battle.getEnemies(),
-                battle.isFinished()
-                        ? null
-                        : battle.getCurrentCharacter()
+                battle.isFinished() ? null : battle.getCurrentCharacter()
         );
+
         view.setStatusText(
                 formatCharacters(battle.getParty().getMembers()),
                 formatCharacters(battle.getEnemies())
@@ -113,12 +107,10 @@ public class BattleController {
             boolean defeated = battle.getParty().isDefeated();
 
             String result = defeated ? "Defeat!" : "Victory!";
-
             view.appendLog(result);
-
             view.showResult(
                     result,
-                    defeated ? "Exit game" : "Return to map"
+                    "Continue"
             );
 
             return;
@@ -158,9 +150,9 @@ public class BattleController {
     }
 
     /**
-     * Executes a player action and updates the display.
+     * Executes a player action and advances the display after success.
      *
-     * @param pass whether to pass instead of performing the selected action
+     * @param pass whether to pass instead of executing the selected action
      */
     private void performPlayerAction(boolean pass) {
         if (closed || battle.isFinished() || !battle.isPlayerTurn()) {
@@ -172,10 +164,7 @@ public class BattleController {
 
             if (pass) {
                 battle.endTurn();
-
-                view.appendLog(
-                        actor.getName() + " passed the turn."
-                );
+                view.appendLog(actor.getName() + " passed the turn.");
             } else {
                 GameCharacter target = view.getSelectedTarget();
                 boolean special = view.isSpecialSelected();
@@ -197,10 +186,7 @@ public class BattleController {
                 ));
             }
         } catch (IllegalArgumentException | IllegalStateException exception) {
-            view.appendLog(
-                    "Action rejected: " + exception.getMessage()
-            );
-
+            view.appendLog("Action rejected: " + exception.getMessage());
             frame.showMessage(exception.getMessage());
         }
 
@@ -225,21 +211,18 @@ public class BattleController {
             boolean special
     ) {
         if (target == null) {
-            return actor.getName()
-                    + " summoned " + amount + " allies.";
+            return actor.getName() + " summoned " + amount + " allies.";
         }
 
         String message;
 
         if (target.getCurrHealth() > healthBefore) {
-            message = actor.getName()
-                    + " restored " + amount
+            message = actor.getName() + " restored " + amount
                     + " HP to " + target.getName() + ".";
         } else {
             message = actor.getName()
                     + (special ? " used a special ability on " : " attacked ")
-                    + target.getName()
-                    + " for " + amount + " damage.";
+                    + target.getName() + " for " + amount + " damage.";
         }
 
         if (!target.isAlive()) {
@@ -273,7 +256,6 @@ public class BattleController {
         }
 
         closed = true;
-
         enemyTimer.stop();
         onContinue.run();
     }
